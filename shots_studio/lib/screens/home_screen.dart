@@ -5,7 +5,9 @@ import 'dart:async';
 import 'package:shots_studio/screens/screenshot_details_screen.dart';
 import 'package:shots_studio/screens/screenshot_swipe_detail_screen.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:shots_studio/widgets/home_app_bar.dart';
+import 'package:shots_studio/ui/components/modern_home_scaffold.dart';
+import 'package:shots_studio/screens/all_collections_screen.dart';
+import 'package:shots_studio/l10n/app_localizations.dart';
 import 'package:shots_studio/widgets/collections/collections_section.dart';
 import 'package:shots_studio/widgets/screenshots/screenshots_section.dart';
 import 'package:shots_studio/widgets/expandable_fab.dart';
@@ -612,7 +614,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final prefs = await SharedPreferences.getInstance();
     final storedModelName = prefs.getString('modelName');
     final modelName =
-        storedModelName != null && AIProviderConfig.isSupportedModel(storedModelName)
+        storedModelName != null &&
+                AIProviderConfig.isSupportedModel(storedModelName)
             ? storedModelName
             : AIProviderConfig.defaultGeminiModel;
     if (storedModelName != modelName) {
@@ -1957,7 +1960,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final mediaPadding = MediaQuery.of(context).padding;
+    final l10n = AppLocalizations.of(context);
+    final activeScreenshots = _activeScreenshots;
+    final screenshotCountLabel =
+        activeScreenshots.length == 1
+            ? '1 screenshot'
+            : '${activeScreenshots.length} screenshots';
 
     final Widget bodyContent =
         _isLoading
@@ -1982,73 +1990,81 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ],
               ),
             )
-            : NestedScrollView(
-              headerSliverBuilder: (context, innerBoxIsScrolled) {
-                return [
-                  SliverToBoxAdapter(
-                    child: Column(
-                      children: [
-                        // AI Processing Container
-                        AIProcessingContainer(
-                          isProcessing: _isProcessingAI,
-                          processedCount: _aiProcessedCount,
-                          totalCount: _aiTotalToProcess,
-                          isInitializing: _isInitializingProcessing,
-                        ),
-                        // Collections Section
-                        CollectionsSection(
-                          collections: _collections,
-                          screenshots: _activeScreenshots,
-                          onCollectionAdded: _addCollection,
-                          onUpdateCollection: _updateCollection,
-                          onUpdateCollections: _updateCollections,
-                          onDeleteCollection: _deleteCollection,
-                          onDeleteScreenshot: _deleteScreenshot,
-                        ),
-                      ],
-                    ),
-                  ),
-                ];
+            : ScreenshotsSection(
+              screenshots: activeScreenshots,
+              onScreenshotTap: _showScreenshotDetail,
+              onBulkDelete: _bulkDeleteScreenshots,
+              onScreenshotUpdated: _onScreenshotUpdated,
+              screenshotDetailBuilder: (context, screenshot) {
+                final int initialIndex = activeScreenshots.indexWhere(
+                  (s) => s.id == screenshot.id,
+                );
+                return ScreenshotSwipeDetailScreen(
+                  screenshots: List.from(activeScreenshots),
+                  initialIndex: initialIndex >= 0 ? initialIndex : 0,
+                  allCollections: _collections,
+                  allScreenshots: _screenshots,
+                  onUpdateCollection: (updatedCollection) {
+                    _updateCollection(updatedCollection);
+                  },
+                  onCollectionAdded: _addCollection,
+                  onDeleteScreenshot: _deleteScreenshot,
+                  onScreenshotUpdated: () {
+                    _onScreenshotUpdated();
+                  },
+                );
               },
-              body: ScreenshotsSection(
-                screenshots: _activeScreenshots,
-                onScreenshotTap: _showScreenshotDetail,
-                onBulkDelete: _bulkDeleteScreenshots,
-                onScreenshotUpdated: _onScreenshotUpdated,
-                screenshotDetailBuilder: (context, screenshot) {
-                  final int initialIndex = _activeScreenshots.indexWhere(
-                    (s) => s.id == screenshot.id,
-                  );
-                  return ScreenshotSwipeDetailScreen(
-                    screenshots: List.from(_activeScreenshots),
-                    initialIndex: initialIndex >= 0 ? initialIndex : 0,
-                    allCollections: _collections,
-                    allScreenshots: _screenshots,
-                    onUpdateCollection: (updatedCollection) {
-                      _updateCollection(updatedCollection);
-                    },
-                    onCollectionAdded: _addCollection,
-                    onDeleteScreenshot: _deleteScreenshot,
-                    onScreenshotUpdated: () {
-                      _onScreenshotUpdated();
-                    },
-                  );
-                },
-              ),
             );
 
-    return Scaffold(
-      appBar: HomeAppBar(
-        onProcessWithAI: _isProcessingAI ? null : _processWithGemini,
-        isProcessingAI: _isProcessingAI,
-        aiProcessedCount: _aiProcessedCount,
-        aiTotalToProcess: _aiTotalToProcess,
-        onSearchPressed: _navigateToSearchScreen,
-        onStopProcessingAI: _stopProcessingAI,
-        onRemindersPressed: _navigateToRemindersScreen,
-        activeRemindersCount: _getActiveRemindersCount,
-        devMode: _devMode,
-        autoProcessEnabled: _autoProcessEnabled,
+    return ModernHomeScaffold(
+      title: l10n?.appTitle ?? 'Shots Studio',
+      subtitle: _isLoading ? null : screenshotCountLabel,
+      searchHint: l10n?.searchScreenshots ?? 'Search screenshots',
+      isLoading: _isLoading,
+      isProcessingAI: _isProcessingAI,
+      aiProcessedCount: _aiProcessedCount,
+      aiTotalToProcess: _aiTotalToProcess,
+      autoProcessEnabled: _autoProcessEnabled,
+      activeRemindersCount: _getActiveRemindersCount,
+      onProcessWithAI: _isProcessingAI ? null : _processWithGemini,
+      onStopProcessingAI: _stopProcessingAI,
+      onSearchPressed: _navigateToSearchScreen,
+      onCollectionsPressed: () {
+        final sortedCollections = List<Collection>.from(_collections)
+          ..sort((a, b) => a.displayOrder.compareTo(b.displayOrder));
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder:
+                (context) => AllCollectionsScreen(
+                  collections: sortedCollections,
+                  allScreenshots: activeScreenshots,
+                  onUpdateCollection: _updateCollection,
+                  onUpdateCollections: _updateCollections,
+                  onDeleteCollection: _deleteCollection,
+                  onDeleteScreenshot: _deleteScreenshot,
+                ),
+          ),
+        );
+      },
+      onRemindersPressed: _navigateToRemindersScreen,
+      collectionsNavLabel: l10n?.collections ?? 'Collections',
+      remindersNavLabel: l10n?.reminders ?? 'Reminders',
+      processAILabel: l10n?.processWithAI ?? 'Process with AI',
+      stopAILabel: l10n?.stopProcessing ?? 'Stop Processing',
+      topBanner: AIProcessingContainer(
+        isProcessing: _isProcessingAI,
+        processedCount: _aiProcessedCount,
+        totalCount: _aiTotalToProcess,
+        isInitializing: _isInitializingProcessing,
+      ),
+      collectionsSection: CollectionsSection(
+        collections: _collections,
+        screenshots: activeScreenshots,
+        onCollectionAdded: _addCollection,
+        onUpdateCollection: _updateCollection,
+        onUpdateCollections: _updateCollections,
+        onDeleteCollection: _deleteCollection,
+        onDeleteScreenshot: _deleteScreenshot,
       ),
       drawer: AppDrawer(
         currentModelName: _selectedModelName,
@@ -2085,72 +2101,62 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           SnackbarService().showSuccess(context, 'Data restored successfully');
         },
       ),
-      body: Stack(
-        children: [
-          Positioned.fill(child: bodyContent),
-          Positioned(
-            right: 16 + mediaPadding.right,
-            bottom: 16 + mediaPadding.bottom,
-            child: ExpandableFab(
-              distance: 80,
-              actions: [
-                ExpandableFabAction(
-                  icon: Icons.photo_library,
-                  label: 'Gallery',
-                  onPressed: () {
-                    // Track gallery selection
-                    AnalyticsService().logFeatureUsed('fab_gallery_selected');
-                    _takeScreenshot(ImageSource.gallery);
-                  },
-                ),
-                if (!kIsWeb) // Camera option only for mobile
-                  ExpandableFabAction(
-                    icon: Icons.camera_alt,
-                    label: 'Camera',
-                    onPressed: () {
-                      // Track camera selection
-                      AnalyticsService().logFeatureUsed('fab_camera_selected');
-                      _takeScreenshot(ImageSource.camera);
-                    },
-                  ),
-                if (!kIsWeb) // Android screenshot loading option
-                  ExpandableFabAction(
-                    icon: Icons.folder_open,
-                    label: 'Load Screenshots',
-                    onPressed: () {
-                      // Track load device screenshots
-                      AnalyticsService().logFeatureUsed(
-                        'fab_load_device_screenshots',
-                      );
-                      _loadAndroidScreenshots(forceReload: true).then((_) {
-                        // Re-sync FileWatcher with newly loaded screenshots
-                        final existingPaths =
-                            _screenshots
-                                .map((s) => s.path)
-                                .whereType<String>()
-                                .toList();
-                        _fileWatcher.syncWithExistingScreenshots(existingPaths);
-                      });
-                    },
-                  ),
-                if (!kIsWeb) // Custom paths management
-                  ExpandableFabAction(
-                    icon: Icons.create_new_folder,
-                    label: 'Custom Paths',
-                    onPressed: () {
-                      // Track custom paths management
-                      AnalyticsService().logFeatureUsed(
-                        'fab_manage_custom_paths',
-                      );
-                      _showCustomPathsDialog();
-                    },
-                  ),
-              ],
-              child: const Icon(Icons.add_a_photo),
-            ),
+      floatingActionButton: ExpandableFab(
+        distance: 80,
+        actions: [
+          ExpandableFabAction(
+            icon: Icons.photo_library,
+            label: 'Gallery',
+            onPressed: () {
+              // Track gallery selection
+              AnalyticsService().logFeatureUsed('fab_gallery_selected');
+              _takeScreenshot(ImageSource.gallery);
+            },
           ),
+          if (!kIsWeb) // Camera option only for mobile
+            ExpandableFabAction(
+              icon: Icons.camera_alt,
+              label: 'Camera',
+              onPressed: () {
+                // Track camera selection
+                AnalyticsService().logFeatureUsed('fab_camera_selected');
+                _takeScreenshot(ImageSource.camera);
+              },
+            ),
+          if (!kIsWeb) // Android screenshot loading option
+            ExpandableFabAction(
+              icon: Icons.folder_open,
+              label: 'Load Screenshots',
+              onPressed: () {
+                // Track load device screenshots
+                AnalyticsService().logFeatureUsed(
+                  'fab_load_device_screenshots',
+                );
+                _loadAndroidScreenshots(forceReload: true).then((_) {
+                  // Re-sync FileWatcher with newly loaded screenshots
+                  final existingPaths =
+                      _screenshots
+                          .map((s) => s.path)
+                          .whereType<String>()
+                          .toList();
+                  _fileWatcher.syncWithExistingScreenshots(existingPaths);
+                });
+              },
+            ),
+          if (!kIsWeb) // Custom paths management
+            ExpandableFabAction(
+              icon: Icons.create_new_folder,
+              label: 'Custom Paths',
+              onPressed: () {
+                // Track custom paths management
+                AnalyticsService().logFeatureUsed('fab_manage_custom_paths');
+                _showCustomPathsDialog();
+              },
+            ),
         ],
+        child: const Icon(Icons.add_a_photo),
       ),
+      body: bodyContent,
     );
   }
 

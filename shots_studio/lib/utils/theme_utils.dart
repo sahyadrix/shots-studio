@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:dynamic_color/dynamic_color.dart';
+import 'package:shots_studio/ui/design_tokens.dart';
+import 'package:shots_studio/ui/theme/modern_theme_extensions.dart';
 
 class ThemeUtils {
   static ColorScheme createAmoledColorScheme(ColorScheme baseDarkScheme) {
@@ -61,62 +63,140 @@ class ThemeUtils {
 
   /// Creates a complete ThemeData for light mode
   static ThemeData createLightTheme(ColorScheme colorScheme) {
-    return ThemeData(
-      useMaterial3: true,
-      colorScheme: colorScheme,
-      scaffoldBackgroundColor: colorScheme.surface,
-      fontFamily: 'Inter',
-      cardTheme: CardThemeData(
-        elevation: 2,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-      ),
-      floatingActionButtonTheme: FloatingActionButtonThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      ),
-    );
+    return _buildTheme(colorScheme);
   }
 
   /// Creates a complete ThemeData for dark mode (including AMOLED if applied to colorScheme)
   static ThemeData createDarkTheme(ColorScheme colorScheme) {
+    return _buildTheme(colorScheme);
+  }
+
+  static ThemeData _buildTheme(ColorScheme colorScheme) {
+    final bool isAmoled =
+        colorScheme.brightness == Brightness.dark &&
+        colorScheme.surface == Colors.black;
+    final tokens = ModernThemeTokens.fromColorScheme(
+      colorScheme,
+      isAmoled: isAmoled,
+    );
+
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: colorScheme.surface,
-      fontFamily: 'Inter',
+      fontFamily: AppTextStyles.fontFamily,
+      extensions: [tokens],
+      appBarTheme: AppBarTheme(
+        backgroundColor: colorScheme.surface,
+        foregroundColor: colorScheme.onSurface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+      ),
       cardTheme: CardThemeData(
-        elevation: 2,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        color: tokens.cardSurface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadii.cardBorder,
+          side: BorderSide(
+            color: tokens.hairlineOutline,
+            width: tokens.hairlineWidth,
+          ),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: tokens.elevatedSurface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadii.dialogBorder,
+          side: BorderSide(
+            color: tokens.hairlineOutline,
+            width: tokens.hairlineWidth,
+          ),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: tokens.elevatedSurface,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(
+          borderRadius: AppRadii.sheetTopBorder,
+        ),
+        showDragHandle: true,
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: tokens.pillSurface,
+        selectedColor: colorScheme.secondaryContainer,
+        side: BorderSide(
+          color: tokens.hairlineOutline,
+          width: tokens.hairlineWidth,
+        ),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadii.pillBorder),
+        labelStyle: AppTextStyles.badge(
+          colorScheme,
+        ).copyWith(fontSize: 12, color: colorScheme.onSurface),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: tokens.pillSurface,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.sm,
+        ),
+        border: const OutlineInputBorder(
+          borderRadius: AppRadii.inputBorder,
+          borderSide: BorderSide.none,
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: AppRadii.inputBorder,
+          borderSide: BorderSide(
+            color: tokens.hairlineOutline,
+            width: tokens.hairlineWidth,
+          ),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: AppRadii.inputBorder,
+          borderSide: BorderSide(color: colorScheme.primary, width: 1.5),
+        ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+          shape: const RoundedRectangleBorder(
+            borderRadius: AppRadii.buttonBorder,
           ),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+          shape: const RoundedRectangleBorder(
+            borderRadius: AppRadii.buttonBorder,
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          shape: const RoundedRectangleBorder(
+            borderRadius: AppRadii.buttonBorder,
+          ),
+          side: BorderSide(
+            color: tokens.hairlineOutline,
+            width: tokens.hairlineWidth,
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          shape: const RoundedRectangleBorder(
+            borderRadius: AppRadii.buttonBorder,
           ),
         ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        backgroundColor: colorScheme.primaryContainer,
+        foregroundColor: colorScheme.onPrimaryContainer,
+        elevation: 2,
+        shape: const RoundedRectangleBorder(borderRadius: AppRadii.fabBorder),
       ),
     );
   }

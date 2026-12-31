@@ -3,6 +3,10 @@ import 'package:shots_studio/models/screenshot_model.dart';
 import 'package:shots_studio/widgets/screenshots/screenshot_card.dart';
 import 'package:shots_studio/utils/responsive_utils.dart';
 import 'package:shots_studio/services/analytics/analytics_service.dart';
+import 'package:shots_studio/ui/components/section_header.dart';
+import 'package:shots_studio/ui/components/tonal_badge.dart';
+import 'package:shots_studio/ui/design_tokens.dart';
+import 'package:shots_studio/ui/theme/modern_theme_extensions.dart';
 
 class ManageCollectionScreenshotsScreen extends StatefulWidget {
   final List<Screenshot> availableScreenshots;
@@ -60,53 +64,80 @@ class _ManageCollectionScreenshotsScreenState
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = ModernThemeTokens.of(context);
+
     return Scaffold(
       appBar: AppBar(
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.close),
+          icon: const Icon(Icons.close_rounded),
+          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text('Manage Screenshots'),
+        title: Text(
+          'Manage Screenshots',
+          style: AppTextStyles.sectionTitle(colorScheme),
+        ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.check),
-            onPressed: _save,
-            color: Theme.of(context).colorScheme.primary,
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpacing.xs),
+            child: IconButton.filledTonal(
+              icon: const Icon(Icons.check_rounded),
+              tooltip: 'Save',
+              onPressed: _save,
+            ),
           ),
         ],
       ),
       body: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(AppSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Select screenshots to include in this collection',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: Theme.of(context).colorScheme.onSecondaryContainer,
+            SectionHeader(
+              title: 'Select screenshots',
+              badgeText: '${_selectedScreenshotIds.length}',
+              padding: EdgeInsets.zero,
+              trailing: TonalBadge(
+                icon: Icons.check_circle_outline_rounded,
+                label: '${_selectedScreenshotIds.length} selected',
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: AppSpacing.md),
             Expanded(
               child:
                   widget.availableScreenshots.isEmpty
                       ? Center(
-                        child: Text(
-                          'No screenshots available',
-                          style: TextStyle(
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 56,
+                              height: 56,
+                              decoration: BoxDecoration(
+                                color: tokens.subtleBadgeSurface,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.photo_library_outlined,
+                                size: 26,
+                                color: colorScheme.onSecondaryContainer,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            Text(
+                              'No screenshots available',
+                              style: AppTextStyles.body(colorScheme),
+                            ),
+                          ],
                         ),
                       )
                       : GridView.builder(
                         gridDelegate: ResponsiveUtils.getResponsiveGridDelegate(
                           context,
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 12,
+                          crossAxisSpacing: AppSpacing.sm,
+                          mainAxisSpacing: AppSpacing.sm,
                         ),
                         itemCount: widget.availableScreenshots.length,
                         cacheExtent: 1200,
@@ -116,50 +147,17 @@ class _ManageCollectionScreenshotsScreenState
                             screenshot.id,
                           );
 
-                          return GestureDetector(
+                          return ScreenshotCard(
+                            screenshot: screenshot,
+                            isSelectionMode: true,
+                            isSelected: isSelected,
+                            onCorruptionDetected: () {
+                              setState(() {});
+                            },
+                            onSelectionToggle:
+                                () => _toggleScreenshotSelection(screenshot.id),
                             onTap:
                                 () => _toggleScreenshotSelection(screenshot.id),
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                ScreenshotCard(
-                                  screenshot: screenshot,
-                                  onCorruptionDetected: () {
-                                    setState(() {});
-                                  },
-                                  onTap:
-                                      () => _toggleScreenshotSelection(
-                                        screenshot.id,
-                                      ),
-                                ),
-                                if (isSelected)
-                                  Container(
-                                    decoration: BoxDecoration(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .surface
-                                          .withValues(alpha: 0.7),
-                                      border: Border.all(
-                                        color:
-                                            Theme.of(
-                                              context,
-                                            ).colorScheme.primary,
-                                        width: 2,
-                                      ),
-                                    ),
-                                    child: Center(
-                                      child: Icon(
-                                        Icons.check_circle,
-                                        color:
-                                            Theme.of(
-                                              context,
-                                            ).colorScheme.primary,
-                                        size: 36,
-                                      ),
-                                    ),
-                                  ),
-                              ],
-                            ),
                           );
                         },
                       ),

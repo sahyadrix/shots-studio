@@ -8,6 +8,10 @@ import 'package:shots_studio/services/analytics/analytics_service.dart';
 import 'package:shots_studio/utils/responsive_utils.dart';
 import 'package:shots_studio/widgets/collections/quick_create_collection_dialog.dart';
 import 'package:shots_studio/l10n/app_localizations.dart';
+import 'package:shots_studio/ui/components/section_header.dart';
+import 'package:shots_studio/ui/components/tonal_badge.dart';
+import 'package:shots_studio/ui/design_tokens.dart';
+import 'package:shots_studio/ui/theme/modern_theme_extensions.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
@@ -236,81 +240,228 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final tokens = ModernThemeTokens.of(context);
     final l10n = AppLocalizations.of(context);
+    final hasQuery = _searchQuery.isNotEmpty;
 
     return Scaffold(
-      appBar: AppBar(
-        title: TextField(
-          controller: _searchController,
-          autofocus: true,
-          decoration: InputDecoration(
-            hintText: 'Search by title, description, notes, tags...',
-            border: InputBorder.none,
-            hintStyle: TextStyle(color: theme.colorScheme.onSurfaceVariant),
-          ),
-          style: TextStyle(color: theme.colorScheme.onSurface),
-        ),
-        actions: [
-          if (_filteredScreenshots.isNotEmpty)
-            IconButton(
-              icon: const Icon(Icons.create_new_folder),
-              tooltip:
-                  l10n?.createCollectionFromSearchResults ??
-                  'Create collection from search results',
-              onPressed: _showQuickCreateDialog,
-            ),
-        ],
-      ),
-      body:
-          _filteredScreenshots.isEmpty && _searchQuery.isNotEmpty
-              ? Center(
-                child: Text(
-                  l10n != null
-                      ? l10n.noScreenshotsFoundFor(_searchQuery)
-                      : 'No screenshots found for "$_searchQuery"',
-                  style: TextStyle(
-                    fontSize: 16,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              )
-              : GridView.builder(
-                padding: const EdgeInsets.all(16.0),
-                gridDelegate: ResponsiveUtils.getResponsiveGridDelegate(
-                  context,
-                ),
-                itemCount: _filteredScreenshots.length,
-                cacheExtent: 500,
-                itemBuilder: (context, index) {
-                  final screenshot = _filteredScreenshots[index];
-                  return ScreenshotCard(
-                    screenshot: screenshot,
-                    onCorruptionDetected: () {
-                      setState(() {});
-                    },
-                    destinationBuilder: (context) {
-                      final int initialIndex = _filteredScreenshots.indexWhere(
-                        (s) => s.id == screenshot.id,
-                      );
-                      return ScreenshotSwipeDetailScreen(
-                        screenshots: List.from(_filteredScreenshots),
-                        initialIndex: initialIndex >= 0 ? initialIndex : 0,
-                        allCollections: widget.allCollections,
-                        allScreenshots: widget.allScreenshots,
-                        onUpdateCollection: widget.onUpdateCollection,
-                        onCollectionAdded: widget.onCollectionAdded,
-                        onDeleteScreenshot: widget.onDeleteScreenshot,
-                        onScreenshotUpdated: () {
-                          if (widget.onScreenshotUpdated != null) {
-                            widget.onScreenshotUpdated!();
-                          }
-                          setState(() {});
-                        },
-                      );
-                    },
-                  );
-                },
+      body: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xs,
+                AppSpacing.sm,
+                AppSpacing.md,
+                AppSpacing.xs,
               ),
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    tooltip:
+                        MaterialLocalizations.of(context).backButtonTooltip,
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                  const SizedBox(width: AppSpacing.xxs),
+                  Expanded(
+                    child: Container(
+                      constraints: const BoxConstraints(minHeight: 52),
+                      decoration: BoxDecoration(
+                        color: tokens.pillSurface,
+                        borderRadius: AppRadii.pillBorder,
+                        border: Border.all(
+                          color: tokens.hairlineOutline,
+                          width: tokens.hairlineWidth,
+                        ),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.search_rounded,
+                            size: 20,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          Expanded(
+                            child: TextField(
+                              controller: _searchController,
+                              autofocus: true,
+                              textInputAction: TextInputAction.search,
+                              decoration: InputDecoration(
+                                hintText:
+                                    l10n?.searchScreenshots ??
+                                    'Search screenshots...',
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                filled: false,
+                                isDense: true,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  vertical: AppSpacing.sm,
+                                ),
+                                hintStyle: AppTextStyles.body(
+                                  colorScheme,
+                                ).copyWith(fontSize: 15),
+                              ),
+                              style: AppTextStyles.body(colorScheme).copyWith(
+                                fontSize: 15,
+                                color: colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                          if (hasQuery)
+                            IconButton(
+                              icon: const Icon(Icons.close_rounded, size: 20),
+                              tooltip: 'Clear search',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () => _searchController.clear(),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (_filteredScreenshots.isNotEmpty) ...[
+                    const SizedBox(width: AppSpacing.xs),
+                    IconButton.filledTonal(
+                      icon: const Icon(Icons.create_new_folder_outlined),
+                      tooltip:
+                          l10n?.createCollectionFromSearchResults ??
+                          'Create collection from search results',
+                      onPressed: _showQuickCreateDialog,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            SectionHeader(
+              title:
+                  hasQuery ? 'Results' : (l10n?.screenshots ?? 'Screenshots'),
+              badgeText: '${_filteredScreenshots.length}',
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.xs,
+                AppSpacing.md,
+                AppSpacing.xs,
+              ),
+              trailing:
+                  hasQuery
+                      ? TonalBadge(
+                        icon: Icons.filter_alt_outlined,
+                        label: _searchQuery,
+                      )
+                      : null,
+            ),
+            Expanded(
+              child:
+                  _filteredScreenshots.isEmpty
+                      ? _buildEmptyState(context, l10n, hasQuery)
+                      : GridView.builder(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.md,
+                          AppSpacing.xs,
+                          AppSpacing.md,
+                          AppSpacing.xl,
+                        ),
+                        gridDelegate: ResponsiveUtils.getResponsiveGridDelegate(
+                          context,
+                        ),
+                        itemCount: _filteredScreenshots.length,
+                        cacheExtent: 500,
+                        itemBuilder: (context, index) {
+                          final screenshot = _filteredScreenshots[index];
+                          return ScreenshotCard(
+                            screenshot: screenshot,
+                            onCorruptionDetected: () {
+                              setState(() {});
+                            },
+                            destinationBuilder: (context) {
+                              final int initialIndex = _filteredScreenshots
+                                  .indexWhere((s) => s.id == screenshot.id);
+                              return ScreenshotSwipeDetailScreen(
+                                screenshots: List.from(_filteredScreenshots),
+                                initialIndex:
+                                    initialIndex >= 0 ? initialIndex : 0,
+                                allCollections: widget.allCollections,
+                                allScreenshots: widget.allScreenshots,
+                                onUpdateCollection: widget.onUpdateCollection,
+                                onCollectionAdded: widget.onCollectionAdded,
+                                onDeleteScreenshot: widget.onDeleteScreenshot,
+                                onScreenshotUpdated: () {
+                                  if (widget.onScreenshotUpdated != null) {
+                                    widget.onScreenshotUpdated!();
+                                  }
+                                  setState(() {});
+                                },
+                              );
+                            },
+                          );
+                        },
+                      ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(
+    BuildContext context,
+    AppLocalizations? l10n,
+    bool hasQuery,
+  ) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = ModernThemeTokens.of(context);
+    final message =
+        hasQuery
+            ? (l10n != null
+                ? l10n.noScreenshotsFoundFor(_searchQuery)
+                : 'No screenshots found for "$_searchQuery"')
+            : 'No screenshots available to search';
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: tokens.subtleBadgeSurface,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                hasQuery
+                    ? Icons.search_off_rounded
+                    : Icons.photo_library_outlined,
+                size: 30,
+                color: colorScheme.onSecondaryContainer,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              message,
+              style: AppTextStyles.body(colorScheme).copyWith(fontSize: 15),
+              textAlign: TextAlign.center,
+            ),
+            if (hasQuery) ...[
+              const SizedBox(height: AppSpacing.md),
+              FilledButton.tonalIcon(
+                onPressed: () => _searchController.clear(),
+                icon: const Icon(Icons.clear_rounded, size: 18),
+                label: const Text('Clear search'),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

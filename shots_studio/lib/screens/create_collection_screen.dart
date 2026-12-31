@@ -3,6 +3,11 @@ import 'package:shots_studio/services/analytics/analytics_service.dart';
 import 'package:shots_studio/models/collection_model.dart';
 import 'package:shots_studio/models/screenshot_model.dart';
 import 'package:shots_studio/widgets/screenshots/screenshot_card.dart';
+import 'package:shots_studio/ui/components/modern_card_shell.dart';
+import 'package:shots_studio/ui/components/section_header.dart';
+import 'package:shots_studio/ui/components/tonal_badge.dart';
+import 'package:shots_studio/ui/design_tokens.dart';
+import 'package:shots_studio/ui/theme/modern_theme_extensions.dart';
 import 'package:uuid/uuid.dart';
 import 'package:shots_studio/utils/responsive_utils.dart';
 
@@ -124,91 +129,77 @@ class _CreateCollectionScreenState extends State<CreateCollectionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final tokens = ModernThemeTokens.of(context);
+
     return Scaffold(
       appBar: AppBar(
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.close),
+          icon: const Icon(Icons.close_rounded),
+          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
           widget.existingCollection != null
               ? 'Edit Collection'
               : 'Create Collection',
+          style: AppTextStyles.sectionTitle(colorScheme),
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.check),
-            onPressed: _save,
-            color: Theme.of(context).colorScheme.primary,
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpacing.xs),
+            child: IconButton.filledTonal(
+              icon: const Icon(Icons.check_rounded),
+              tooltip: 'Save',
+              onPressed: _save,
+            ),
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16.0),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: _titleController,
+              style: AppTextStyles.displayHeader(
+                colorScheme,
+              ).copyWith(fontSize: 22),
+              decoration: InputDecoration(
+                hintText: 'Enter collection title...',
+                hintStyle: AppTextStyles.displayHeader(
+                  colorScheme,
+                ).copyWith(fontSize: 22, color: colorScheme.onSurfaceVariant),
+                prefixIcon: Icon(
+                  Icons.edit_outlined,
+                  color: colorScheme.primary,
+                  size: 20,
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextField(
+              controller: _descriptionController,
+              style: AppTextStyles.body(
+                colorScheme,
+              ).copyWith(color: colorScheme.onSurface),
+              decoration: const InputDecoration(
+                hintText: 'Add a description...',
+              ),
+              maxLines: 3,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            ModernCardShell(
+              color: tokens.cardSurface,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.xs,
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surface,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.outline.withValues(alpha: 0.3),
-                        width: 1,
-                      ),
-                    ),
-                    child: TextField(
-                      controller: _titleController,
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: 'Enter collection title...',
-                        hintStyle: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
-                        ),
-                        border: InputBorder.none,
-                        prefixIcon: Icon(
-                          Icons.edit,
-                          color: Theme.of(context).colorScheme.primary,
-                          size: 20,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _descriptionController,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSecondaryContainer,
-                    ),
-                    decoration: InputDecoration(
-                      hintText: 'Add a description...',
-                      filled: true,
-                      fillColor:
-                          Theme.of(context).colorScheme.secondaryContainer,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                    maxLines: 3,
-                  ),
-                  const SizedBox(height: 20),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -218,23 +209,21 @@ class _CreateCollectionScreenState extends State<CreateCollectionScreen> {
                               'When enabled, AI will automatically add relevant screenshots to this collection',
                           child: Row(
                             children: [
-                              Flexible(
+                              Icon(
+                                Icons.auto_awesome_outlined,
+                                size: 18,
+                                color: colorScheme.primary,
+                              ),
+                              const SizedBox(width: AppSpacing.xs),
+                              const Flexible(
                                 child: Text(
                                   'Smart Categorization',
                                   style: TextStyle(
-                                    fontSize: 16,
-                                    color:
-                                        Theme.of(
-                                          context,
-                                        ).colorScheme.onSecondaryContainer,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
                                   ),
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                              ),
-                              const SizedBox(width: 6),
-                              Icon(
-                                Icons.info_outline,
-                                size: 16,
-                                color: Theme.of(context).colorScheme.secondary,
                               ),
                             ],
                           ),
@@ -242,13 +231,11 @@ class _CreateCollectionScreenState extends State<CreateCollectionScreen> {
                       ),
                       Switch(
                         value: _isAutoAddEnabled,
-                        activeThumbColor: Theme.of(context).colorScheme.primary,
                         onChanged: (bool value) {
                           setState(() {
                             _isAutoAddEnabled = value;
                           });
 
-                          // Track auto-add toggle interactions
                           if (value) {
                             AnalyticsService().logFeatureUsed(
                               'auto_add_enabled',
@@ -263,141 +250,90 @@ class _CreateCollectionScreenState extends State<CreateCollectionScreen> {
                     ],
                   ),
                   if (_isAutoAddEnabled)
-                    Container(
-                      margin: const EdgeInsets.only(top: 8, bottom: 12),
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.tertiaryContainer.withValues(alpha: 0.3),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.tertiary.withValues(alpha: 0.3),
-                          width: 0.5,
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.auto_awesome,
-                            size: 16,
-                            color: Theme.of(context).colorScheme.tertiary,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Gemini AI will automatically categorize new screenshots into this collection based on content analysis.',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color:
-                                    Theme.of(
-                                      context,
-                                    ).colorScheme.onTertiaryContainer,
-                              ),
-                            ),
-                          ),
-                        ],
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                      child: Text(
+                        'Gemini AI will automatically categorize new screenshots into this collection based on content analysis.',
+                        style: AppTextStyles.badge(colorScheme),
                       ),
                     ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Select Screenshots',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).colorScheme.onSecondaryContainer,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  // Screenshots grid container with fixed height
-                  SizedBox(
-                    height: 400, // Fixed height for the grid
-                    child:
-                        widget.availableScreenshots.isEmpty
-                            ? Center(
-                              child: Text(
-                                'No screenshots available',
-                                style: TextStyle(
-                                  color:
-                                      Theme.of(
-                                        context,
-                                      ).colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            )
-                            : GridView.builder(
-                              gridDelegate:
-                                  ResponsiveUtils.getResponsiveGridDelegate(
-                                    context,
-                                    crossAxisSpacing: 12,
-                                    mainAxisSpacing: 12,
-                                  ),
-                              itemCount: widget.availableScreenshots.length,
-                              cacheExtent: 1200,
-                              itemBuilder: (context, index) {
-                                final screenshot =
-                                    widget.availableScreenshots[index];
-                                final isSelected = _selectedScreenshotIds
-                                    .contains(screenshot.id);
-
-                                return GestureDetector(
-                                  onTap:
-                                      () => _toggleScreenshotSelection(
-                                        screenshot.id,
-                                      ),
-                                  child: Stack(
-                                    fit: StackFit.expand,
-                                    children: [
-                                      ScreenshotCard(
-                                        screenshot: screenshot,
-                                        onCorruptionDetected: () {
-                                          setState(() {});
-                                        },
-                                        onTap:
-                                            () => _toggleScreenshotSelection(
-                                              screenshot.id,
-                                            ),
-                                      ),
-
-                                      if (isSelected)
-                                        Container(
-                                          decoration: BoxDecoration(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .surface
-                                                .withValues(alpha: 0.7),
-                                            border: Border.all(
-                                              color:
-                                                  Theme.of(
-                                                    context,
-                                                  ).colorScheme.primary,
-                                              width: 2,
-                                            ),
-                                          ),
-                                          child: Center(
-                                            child: Icon(
-                                              Icons.check_circle,
-                                              color:
-                                                  Theme.of(
-                                                    context,
-                                                  ).colorScheme.primary,
-                                              size: 36,
-                                            ),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                );
-                              },
-                            ),
-                  ),
                 ],
               ),
             ),
-          ),
-        ],
+            const SizedBox(height: AppSpacing.lg),
+            SectionHeader(
+              title: 'Select Screenshots',
+              badgeText: '${_selectedScreenshotIds.length}',
+              padding: EdgeInsets.zero,
+              trailing:
+                  _selectedScreenshotIds.isNotEmpty
+                      ? TonalBadge(
+                        icon: Icons.check_circle_outline_rounded,
+                        label: '${_selectedScreenshotIds.length} selected',
+                      )
+                      : null,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            SizedBox(
+              height: 400,
+              child:
+                  widget.availableScreenshots.isEmpty
+                      ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 56,
+                              height: 56,
+                              decoration: BoxDecoration(
+                                color: tokens.subtleBadgeSurface,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                Icons.photo_library_outlined,
+                                size: 26,
+                                color: colorScheme.onSecondaryContainer,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            Text(
+                              'No screenshots available',
+                              style: AppTextStyles.body(colorScheme),
+                            ),
+                          ],
+                        ),
+                      )
+                      : GridView.builder(
+                        gridDelegate: ResponsiveUtils.getResponsiveGridDelegate(
+                          context,
+                          crossAxisSpacing: AppSpacing.sm,
+                          mainAxisSpacing: AppSpacing.sm,
+                        ),
+                        itemCount: widget.availableScreenshots.length,
+                        cacheExtent: 1200,
+                        itemBuilder: (context, index) {
+                          final screenshot = widget.availableScreenshots[index];
+                          final isSelected = _selectedScreenshotIds.contains(
+                            screenshot.id,
+                          );
+
+                          return ScreenshotCard(
+                            screenshot: screenshot,
+                            isSelectionMode: true,
+                            isSelected: isSelected,
+                            onCorruptionDetected: () {
+                              setState(() {});
+                            },
+                            onSelectionToggle:
+                                () => _toggleScreenshotSelection(screenshot.id),
+                            onTap:
+                                () => _toggleScreenshotSelection(screenshot.id),
+                          );
+                        },
+                      ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -16,6 +16,12 @@ import 'package:shots_studio/widgets/screenshots/export_dialog.dart';
 import 'package:shots_studio/screens/manage_collection_screenshots_screen.dart';
 import 'package:shots_studio/screens/screenshot_swipe_detail_screen.dart';
 import 'package:shots_studio/screens/edit_collection_screen.dart';
+import 'package:shots_studio/ui/components/floating_selection_bar.dart';
+import 'package:shots_studio/ui/components/modern_card_shell.dart';
+import 'package:shots_studio/ui/components/section_header.dart';
+import 'package:shots_studio/ui/components/tonal_badge.dart';
+import 'package:shots_studio/ui/design_tokens.dart';
+import 'package:shots_studio/ui/theme/modern_theme_extensions.dart';
 import 'package:shots_studio/utils/responsive_utils.dart';
 
 class CollectionDetailScreen extends StatefulWidget {
@@ -603,10 +609,15 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final tokens = ModernThemeTokens.of(context);
     final screenshotsInCollection =
         widget.allScreenshots
             .where((s) => _currentScreenshotIds.contains(s.id))
             .toList();
+    final allSelected =
+        screenshotsInCollection.isNotEmpty &&
+        _selectedScreenshotIds.length == screenshotsInCollection.length;
 
     return PopScope(
       canPop: false,
@@ -614,10 +625,8 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
         if (didPop) return;
 
         if (_isSelectionMode) {
-          // If in selection mode, just exit selection mode
           _exitSelectionMode();
         } else {
-          // If not in selection mode, pop all the way to home
           Navigator.of(context).popUntil((route) => route.isFirst);
         }
       },
@@ -627,8 +636,10 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
             _nameController.text.isEmpty
                 ? 'Collection Details'
                 : _nameController.text,
+            style: AppTextStyles.sectionTitle(colorScheme),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
-          backgroundColor: theme.colorScheme.surface,
           elevation: 0,
           actions: [
             IconButton(
@@ -640,8 +651,12 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
               tooltip: 'Export Collection',
             ),
             IconButton(
-              icon: Icon(Icons.delete_outline, color: theme.colorScheme.error),
+              icon: Icon(
+                Icons.delete_outline_rounded,
+                color: colorScheme.error,
+              ),
               onPressed: _confirmDelete,
+              tooltip: 'Delete Collection',
             ),
             IconButton(
               icon: const Icon(Icons.edit_outlined),
@@ -651,18 +666,20 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
             if (_isAutoAddEnabled)
               IconButton(
                 icon: Icon(
-                  _aiCategorizer.isRunning ? Icons.stop : Icons.auto_fix_high,
+                  _aiCategorizer.isRunning
+                      ? Icons.stop_circle_outlined
+                      : Icons.auto_awesome_rounded,
                 ),
                 onPressed: () async {
                   if (_aiCategorizer.isRunning) {
                     _stopScanning();
                   } else {
-                    // Check if dialog should be shown
                     final prefs = await SharedPreferences.getInstance();
                     final shouldShow =
                         !(prefs.getBool('scan_dialog_dont_show_again') ??
                             false);
 
+                    if (!context.mounted) return;
                     if (shouldShow) {
                       showDialog(
                         context: context,
@@ -676,7 +693,6 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
                             ),
                       );
                     } else {
-                      // Directly proceed with the scan if user chose not to show dialog
                       _startScanning();
                     }
                   }
@@ -688,418 +704,374 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
               ),
           ],
         ),
-        body: CustomScrollView(
-          slivers: [
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _nameController.text.isEmpty
-                          ? 'Collection Name'
-                          : _nameController.text,
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color:
-                            Theme.of(context).colorScheme.onSecondaryContainer,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      controller: _descriptionController,
-                      style: TextStyle(
-                        color:
-                            Theme.of(context).colorScheme.onSecondaryContainer,
-                      ),
-                      decoration: InputDecoration(
-                        hintText: 'Collection description',
-                        hintStyle: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                        border: InputBorder.none,
-                        filled: true,
-                        fillColor:
-                            Theme.of(context).colorScheme.secondaryContainer,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide.none,
-                        ),
-                        focusedBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(
-                            color: Theme.of(context).colorScheme.primary,
-                            width: 1,
-                          ),
-                        ),
-                      ),
-                      maxLines: 3,
-                      readOnly: true,
-                      enableInteractiveSelection: true,
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        body: Stack(
+          children: [
+            CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Tooltip(
-                            message:
-                                'AI will automatically add matching screenshots to this collection',
-                            child: Row(
-                              children: [
-                                const Flexible(
-                                  child: Text(
-                                    'Smart Categorization',
-                                    style: TextStyle(fontSize: 16),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        Switch(
-                          value: _isAutoAddEnabled,
-                          activeThumbColor:
-                              Theme.of(context).colorScheme.primary,
-                          onChanged: (bool value) async {
-                            setState(() {
-                              _isAutoAddEnabled = value;
-                            });
-
-                            AnalyticsService().logFeatureUsed(
-                              value
-                                  ? 'auto_categorization_enabled'
-                                  : 'auto_categorization_disabled',
-                            );
-
-                            await _saveChanges();
-                          },
-                        ),
-                      ],
-                    ),
-                    if (_isAutoAddEnabled)
-                      Container(
-                        margin: const EdgeInsets.only(top: 8),
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.tertiaryContainer
-                              .withValues(alpha: 0.3),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.tertiary.withValues(alpha: 0.3),
-                            width: 0.5,
-                          ),
-                        ),
-                        child: Row(
+                        Row(
                           children: [
-                            Icon(
-                              Icons.auto_awesome,
-                              size: 16,
-                              color: Theme.of(context).colorScheme.tertiary,
-                            ),
-                            const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                'AI will automatically sort new screenshots into this collection',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color:
-                                      Theme.of(
-                                        context,
-                                      ).colorScheme.onTertiaryContainer,
-                                ),
+                                _nameController.text.isEmpty
+                                    ? 'Collection Name'
+                                    : _nameController.text,
+                                style: AppTextStyles.displayHeader(
+                                  colorScheme,
+                                ).copyWith(fontSize: 24),
                               ),
+                            ),
+                            TonalBadge(
+                              label: '${screenshotsInCollection.length}',
                             ),
                           ],
                         ),
-                      ),
-                    // Scanning Progress
-                    if (_isAutoAddEnabled && _aiCategorizer.isRunning)
-                      Container(
-                        margin: const EdgeInsets.only(top: 8),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Finding matching screenshots...',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color:
-                                        Theme.of(
-                                          context,
-                                        ).colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                                Text(
-                                  '${_aiCategorizer.processedCount}/${_aiCategorizer.totalCount}',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color:
-                                        Theme.of(
-                                          context,
-                                        ).colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            LinearProgressIndicator(
-                              value:
-                                  _aiCategorizer.totalCount > 0
-                                      ? _aiCategorizer.processedCount /
-                                          _aiCategorizer.totalCount
-                                      : null,
-                              backgroundColor:
-                                  Theme.of(
-                                    context,
-                                  ).colorScheme.surfaceContainerHighest,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                Theme.of(context).colorScheme.primary,
-                              ),
-                            ),
-                          ],
+                        const SizedBox(height: AppSpacing.md),
+                        TextFormField(
+                          controller: _descriptionController,
+                          style: AppTextStyles.body(
+                            colorScheme,
+                          ).copyWith(color: colorScheme.onSurface),
+                          decoration: InputDecoration(
+                            hintText: 'Collection description',
+                            hintStyle: AppTextStyles.body(colorScheme),
+                          ),
+                          maxLines: 3,
+                          readOnly: true,
+                          enableInteractiveSelection: true,
                         ),
-                      ),
-                    const SizedBox(height: 24),
-                    // Header with selection controls
-                    _isSelectionMode
-                        ? Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Row(
-                              children: [
-                                IconButton(
-                                  icon: const Icon(Icons.close),
-                                  onPressed: _exitSelectionMode,
-                                  tooltip: 'Cancel selection',
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  '${_selectedScreenshotIds.length} selected',
-                                  style: const TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            Row(
-                              children: [
-                                if (_selectedScreenshotIds.length ==
-                                    screenshotsInCollection.length)
-                                  TextButton(
-                                    onPressed: () {
-                                      setState(() {
-                                        _selectedScreenshotIds.clear();
-                                      });
-                                      AnalyticsService().logFeatureUsed(
-                                        'collection_screenshot_deselect_all',
-                                      );
-                                    },
-                                    child: const Text('Deselect All'),
-                                  )
-                                else
-                                  TextButton(
-                                    onPressed: () {
-                                      setState(() {
-                                        _selectedScreenshotIds.addAll(
-                                          screenshotsInCollection.map(
-                                            (s) => s.id,
+                        const SizedBox(height: AppSpacing.md),
+                        ModernCardShell(
+                          color: tokens.cardSurface,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
+                            vertical: AppSpacing.xs,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Expanded(
+                                    child: Tooltip(
+                                      message:
+                                          'AI will automatically add matching screenshots to this collection',
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            Icons.auto_awesome_outlined,
+                                            size: 18,
+                                            color: colorScheme.primary,
                                           ),
-                                        );
+                                          const SizedBox(width: AppSpacing.xs),
+                                          const Flexible(
+                                            child: Text(
+                                              'Smart Categorization',
+                                              style: TextStyle(
+                                                fontSize: 15,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  Switch(
+                                    value: _isAutoAddEnabled,
+                                    onChanged: (bool value) async {
+                                      setState(() {
+                                        _isAutoAddEnabled = value;
                                       });
+
                                       AnalyticsService().logFeatureUsed(
-                                        'collection_screenshot_select_all',
+                                        value
+                                            ? 'auto_categorization_enabled'
+                                            : 'auto_categorization_disabled',
                                       );
+
+                                      await _saveChanges();
                                     },
-                                    child: const Text('Select All'),
                                   ),
-                                const SizedBox(width: 8),
-                                IconButton(
-                                  icon: Icon(
-                                    Icons.delete,
-                                    color: Theme.of(context).colorScheme.error,
-                                  ),
-                                  onPressed:
-                                      _selectedScreenshotIds.isNotEmpty
-                                          ? _bulkDeleteSelected
-                                          : null,
-                                  tooltip: 'Delete selected screenshots',
-                                ),
-                              ],
-                            ),
-                          ],
-                        )
-                        : Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Screenshots in Collection',
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    color:
-                                        Theme.of(
-                                          context,
-                                        ).colorScheme.onSecondaryContainer,
-                                  ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Total: ${screenshotsInCollection.length}',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    color:
-                                        Theme.of(
-                                          context,
-                                        ).colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            IconButton(
-                              icon: Icon(
-                                Icons.add_photo_alternate_outlined,
-                                color: Theme.of(context).colorScheme.primary,
+                                ],
                               ),
-                              onPressed: _addOrManageScreenshots,
-                              tooltip: 'Add/Manage Screenshots',
-                            ),
-                          ],
+                              if (_isAutoAddEnabled)
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                    bottom: AppSpacing.xs,
+                                  ),
+                                  child: Text(
+                                    'AI will automatically sort new screenshots into this collection',
+                                    style: AppTextStyles.badge(colorScheme),
+                                  ),
+                                ),
+                              if (_isAutoAddEnabled && _aiCategorizer.isRunning)
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                    top: AppSpacing.xs,
+                                    bottom: AppSpacing.xs,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
+                                        children: [
+                                          Text(
+                                            'Finding matching screenshots...',
+                                            style: AppTextStyles.badge(
+                                              colorScheme,
+                                            ),
+                                          ),
+                                          Text(
+                                            '${_aiCategorizer.processedCount}/${_aiCategorizer.totalCount}',
+                                            style: AppTextStyles.badge(
+                                              colorScheme,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      const SizedBox(height: AppSpacing.xxs),
+                                      ClipRRect(
+                                        borderRadius: AppRadii.pillBorder,
+                                        child: LinearProgressIndicator(
+                                          value:
+                                              _aiCategorizer.totalCount > 0
+                                                  ? _aiCategorizer
+                                                          .processedCount /
+                                                      _aiCategorizer.totalCount
+                                                  : null,
+                                          backgroundColor:
+                                              colorScheme
+                                                  .surfaceContainerHighest,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
-                    const SizedBox(height: 16),
-                  ],
+                        const SizedBox(height: AppSpacing.lg),
+                        SectionHeader(
+                          title: 'Screenshots in Collection',
+                          badgeText:
+                              _isSelectionMode
+                                  ? '${_selectedScreenshotIds.length} selected'
+                                  : '${screenshotsInCollection.length}',
+                          padding: EdgeInsets.zero,
+                          trailing:
+                              _isSelectionMode
+                                  ? null
+                                  : IconButton.filledTonal(
+                                    icon: const Icon(
+                                      Icons.add_photo_alternate_outlined,
+                                    ),
+                                    onPressed: _addOrManageScreenshots,
+                                    tooltip: 'Add/Manage Screenshots',
+                                  ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                      ],
+                    ),
+                  ),
+                ),
+                screenshotsInCollection.isEmpty
+                    ? SliverToBoxAdapter(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.xl),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 64,
+                                height: 64,
+                                decoration: BoxDecoration(
+                                  color: tokens.subtleBadgeSurface,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.photo_library_outlined,
+                                  size: 30,
+                                  color: colorScheme.onSecondaryContainer,
+                                ),
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              Text(
+                                'No screenshots yet. Tap + to add some.',
+                                style: AppTextStyles.body(colorScheme),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              FilledButton.tonalIcon(
+                                onPressed: _addOrManageScreenshots,
+                                icon: const Icon(
+                                  Icons.add_photo_alternate_outlined,
+                                  size: 18,
+                                ),
+                                label: const Text('Add Screenshots'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    )
+                    : SliverPadding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                      ),
+                      sliver: SliverGrid(
+                        gridDelegate: ResponsiveUtils.getResponsiveGridDelegate(
+                          context,
+                        ),
+                        delegate: SliverChildBuilderDelegate((context, index) {
+                          final screenshot = screenshotsInCollection[index];
+                          final isSelected = _selectedScreenshotIds.contains(
+                            screenshot.id,
+                          );
+
+                          return ScreenshotCard(
+                            screenshot: screenshot,
+                            isSelectionMode: _isSelectionMode,
+                            isSelected: isSelected,
+                            onLongPress:
+                                () => _enterSelectionMode(screenshot.id),
+                            onSelectionToggle:
+                                () => _toggleScreenshotSelection(screenshot.id),
+                            onCorruptionDetected: () {
+                              setState(() {});
+                            },
+                            destinationBuilder:
+                                !_isSelectionMode
+                                    ? (context) {
+                                      final int initialIndex =
+                                          screenshotsInCollection.indexWhere(
+                                            (s) => s.id == screenshot.id,
+                                          );
+
+                                      return ScreenshotSwipeDetailScreen(
+                                        screenshots: List.from(
+                                          screenshotsInCollection,
+                                        ),
+                                        initialIndex:
+                                            initialIndex >= 0
+                                                ? initialIndex
+                                                : 0,
+                                        allCollections: widget.allCollections,
+                                        allScreenshots: widget.allScreenshots,
+                                        onUpdateCollection:
+                                            widget.onUpdateCollection,
+                                        onCollectionAdded: null,
+                                        onDeleteScreenshot: (screenshotId) {
+                                          widget.onDeleteScreenshot(
+                                            screenshotId,
+                                          );
+                                          if (mounted) {
+                                            final originalCount =
+                                                _currentScreenshotIds.length;
+                                            _currentScreenshotIds.removeWhere((
+                                              id,
+                                            ) {
+                                              final screenshot = widget
+                                                  .allScreenshots
+                                                  .firstWhere(
+                                                    (s) => s.id == id,
+                                                    orElse:
+                                                        () => Screenshot(
+                                                          id: '',
+                                                          path: null,
+                                                          addedOn:
+                                                              DateTime.now(),
+                                                          collectionIds: [],
+                                                          tags: [],
+                                                          links: [],
+                                                          aiProcessed: false,
+                                                          isDeleted: true,
+                                                        ),
+                                                  );
+                                              return screenshot.isDeleted;
+                                            });
+
+                                            if (_currentScreenshotIds.length !=
+                                                originalCount) {
+                                              setState(() {});
+                                              _saveChanges();
+                                            }
+                                          }
+                                        },
+                                        onScreenshotUpdated: () {
+                                          if (widget.onScreenshotUpdated !=
+                                              null) {
+                                            widget.onScreenshotUpdated!();
+                                          }
+                                          setState(() {});
+                                        },
+                                      );
+                                    }
+                                    : null,
+                            onTap:
+                                _isSelectionMode
+                                    ? () => _toggleScreenshotSelection(
+                                      screenshot.id,
+                                    )
+                                    : null,
+                          );
+                        }, childCount: screenshotsInCollection.length),
+                      ),
+                    ),
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height:
+                        _isSelectionMode
+                            ? FloatingSelectionBar.barHeight + AppSpacing.xl
+                            : AppSpacing.lg,
+                  ),
+                ),
+              ],
+            ),
+            if (_isSelectionMode)
+              Positioned(
+                left: AppSpacing.md,
+                right: AppSpacing.md,
+                bottom: MediaQuery.paddingOf(context).bottom + AppSpacing.sm,
+                child: Center(
+                  child: FloatingSelectionBar(
+                    selectedCount: _selectedScreenshotIds.length,
+                    allSelected: allSelected,
+                    onClearSelection: _exitSelectionMode,
+                    onToggleSelectAll: () {
+                      setState(() {
+                        if (allSelected) {
+                          _selectedScreenshotIds.clear();
+                          AnalyticsService().logFeatureUsed(
+                            'collection_screenshot_deselect_all',
+                          );
+                        } else {
+                          _selectedScreenshotIds.addAll(
+                            screenshotsInCollection.map((s) => s.id),
+                          );
+                          AnalyticsService().logFeatureUsed(
+                            'collection_screenshot_select_all',
+                          );
+                        }
+                      });
+                    },
+                    onDelete: _bulkDeleteSelected,
+                    deleteTooltip: 'Delete selected screenshots',
+                  ),
                 ),
               ),
-            ),
-            screenshotsInCollection.isEmpty
-                ? SliverToBoxAdapter(
-                  child: Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32.0),
-                      child: Text(
-                        'No screenshots yet. Tap + to add some.',
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ),
-                )
-                : SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                  sliver: SliverGrid(
-                    gridDelegate: ResponsiveUtils.getResponsiveGridDelegate(
-                      context,
-                    ),
-                    delegate: SliverChildBuilderDelegate((context, index) {
-                      final screenshot = screenshotsInCollection[index];
-                      final isSelected = _selectedScreenshotIds.contains(
-                        screenshot.id,
-                      );
-
-                      return ScreenshotCard(
-                        screenshot: screenshot,
-                        isSelectionMode: _isSelectionMode,
-                        isSelected: isSelected,
-                        onLongPress: () => _enterSelectionMode(screenshot.id),
-                        onSelectionToggle:
-                            () => _toggleScreenshotSelection(screenshot.id),
-                        onCorruptionDetected: () {
-                          setState(() {});
-                        },
-                        destinationBuilder:
-                            !_isSelectionMode
-                                ? (context) {
-                                  final int initialIndex =
-                                      screenshotsInCollection.indexWhere(
-                                        (s) => s.id == screenshot.id,
-                                      );
-
-                                  return ScreenshotSwipeDetailScreen(
-                                    screenshots: List.from(
-                                      screenshotsInCollection,
-                                    ),
-                                    initialIndex:
-                                        initialIndex >= 0 ? initialIndex : 0,
-                                    allCollections: widget.allCollections,
-                                    allScreenshots: widget.allScreenshots,
-                                    onUpdateCollection:
-                                        widget.onUpdateCollection,
-                                    onCollectionAdded:
-                                        null, // Collection detail screen doesn't need to add new collections
-                                    onDeleteScreenshot: (screenshotId) {
-                                      widget.onDeleteScreenshot(screenshotId);
-                                      // Clean up deleted screenshots from current collection
-                                      if (mounted) {
-                                        final originalCount =
-                                            _currentScreenshotIds.length;
-                                        _currentScreenshotIds.removeWhere((id) {
-                                          final screenshot = widget
-                                              .allScreenshots
-                                              .firstWhere(
-                                                (s) => s.id == id,
-                                                orElse:
-                                                    () => Screenshot(
-                                                      id: '',
-                                                      path: null,
-                                                      addedOn: DateTime.now(),
-                                                      collectionIds: [],
-                                                      tags: [],
-                                                      links: [],
-                                                      aiProcessed: false,
-                                                      isDeleted: true,
-                                                    ),
-                                              );
-                                          return screenshot.isDeleted;
-                                        });
-
-                                        // Only update if something was actually removed
-                                        if (_currentScreenshotIds.length !=
-                                            originalCount) {
-                                          setState(() {});
-                                          _saveChanges();
-                                        }
-                                      }
-                                    },
-                                    onScreenshotUpdated: () {
-                                      // This callback is called from the detail screen
-                                      // Trigger parent callback to save data to prefs
-                                      if (widget.onScreenshotUpdated != null) {
-                                        widget.onScreenshotUpdated!();
-                                      }
-                                      setState(() {});
-                                    },
-                                  );
-                                }
-                                : null,
-                        onTap:
-                            _isSelectionMode
-                                ? () =>
-                                    _toggleScreenshotSelection(screenshot.id)
-                                : null,
-                      );
-                    }, childCount: screenshotsInCollection.length),
-                  ),
-                ),
-            // Add bottom padding for better scrolling experience
-            const SliverToBoxAdapter(child: SizedBox(height: 16)),
           ],
         ),
       ),

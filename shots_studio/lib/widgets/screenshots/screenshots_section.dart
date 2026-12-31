@@ -11,6 +11,10 @@ import 'package:shots_studio/utils/date_grouping_utils.dart';
 import 'package:shots_studio/services/hard_delete_service.dart';
 import 'package:shots_studio/l10n/app_localizations.dart';
 import 'package:shots_studio/services/logger_service.dart';
+import 'package:shots_studio/ui/components/floating_selection_bar.dart';
+import 'package:shots_studio/ui/components/section_header.dart';
+import 'package:shots_studio/ui/components/tonal_badge.dart';
+import 'package:shots_studio/ui/design_tokens.dart';
 
 class ScreenshotsSection extends StatefulWidget {
   final List<Screenshot> screenshots;
@@ -317,189 +321,124 @@ class _ScreenshotsSectionState extends State<ScreenshotsSection> {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final l10n = AppLocalizations.of(context);
+    final colorScheme = Theme.of(context).colorScheme;
+    final allSelected =
+        _visibleScreenshots.isNotEmpty &&
+        _selectedScreenshotIds.length == _visibleScreenshots.length;
+
+    return Stack(
       children: [
-        // Header with selection controls
-        Padding(
-          padding: const EdgeInsets.all(16.0),
-          child:
-              _isSelectionMode
-                  ? Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Row(
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.close),
-                            onPressed: _exitSelectionMode,
-                            tooltip:
-                                AppLocalizations.of(context)?.cancelSelection ??
-                                'Cancel selection',
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            '${_selectedScreenshotIds.length} selected',
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Row(
-                        children: [
-                          if (_selectedScreenshotIds.length ==
-                              _visibleScreenshots.length)
-                            TextButton(
-                              onPressed: () {
-                                setState(() {
-                                  _selectedScreenshotIds.clear();
-                                });
-                                AnalyticsService().logFeatureUsed(
-                                  'screenshot_deselect_all',
-                                );
-                              },
-                              child: Text(
-                                AppLocalizations.of(context)?.deselectAll ??
-                                    'Deselect All',
-                              ),
-                            )
-                          else
-                            TextButton(
-                              onPressed: () {
-                                setState(() {
-                                  _selectedScreenshotIds.addAll(
-                                    _visibleScreenshots.map((s) => s.id),
-                                  );
-                                });
-                                AnalyticsService().logFeatureUsed(
-                                  'screenshot_select_all',
-                                );
-                              },
-                              child: Text(
-                                AppLocalizations.of(context)?.selectAll ??
-                                    'Select All',
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SectionHeader(
+              title: l10n?.screenshots ?? 'Screenshots',
+              badgeText: '${widget.screenshots.length}',
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.sm,
+                AppSpacing.xs,
+                AppSpacing.xs,
+              ),
+              trailing: PopupMenuButton<String>(
+                icon: Icon(
+                  _groupByDate ? Icons.date_range_rounded : Icons.sort_rounded,
+                  size: 20,
+                  color:
+                      _groupByDate
+                          ? colorScheme.primary
+                          : colorScheme.onSurfaceVariant,
+                ),
+                tooltip: 'Sort & Group',
+                color: colorScheme.surfaceContainerHigh,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: AppRadii.cardBorder,
+                ),
+                onSelected: (_) => _toggleGroupByDate(),
+                itemBuilder:
+                    (context) => [
+                      PopupMenuItem<String>(
+                        value: 'group_by_date',
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: Checkbox(
+                                value: _groupByDate,
+                                onChanged: (_) {
+                                  Navigator.pop(context);
+                                  _toggleGroupByDate();
+                                },
+                                activeColor: colorScheme.primary,
+                                checkColor: colorScheme.onPrimary,
                               ),
                             ),
-                          const SizedBox(width: 8),
-                          IconButton(
-                            icon: Icon(
-                              Icons.delete,
-                              color: Theme.of(context).colorScheme.error,
+                            const SizedBox(width: AppSpacing.sm),
+                            Text(
+                              'Group by date',
+                              style: TextStyle(color: colorScheme.onSurface),
                             ),
-                            onPressed:
-                                _selectedScreenshotIds.isNotEmpty
-                                    ? _bulkDeleteSelected
-                                    : null,
-                            tooltip:
-                                AppLocalizations.of(context)?.deleteSelected ??
-                                'Delete selected',
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ],
-                  )
-                  : Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          AppLocalizations.of(context)?.screenshots ??
-                              'Screenshots',
-                          style: const TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Total : ${widget.screenshots.length}',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      PopupMenuButton<String>(
-                        icon: Icon(
-                          _groupByDate ? Icons.date_range : Icons.sort,
-                          size: 20,
-                          color:
-                              _groupByDate
-                                  ? Theme.of(context).colorScheme.primary
-                                  : Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
-                        ),
-                        padding: EdgeInsets.zero,
-                        tooltip: 'Sort & Group',
-                        color: Theme.of(context).colorScheme.secondaryContainer,
-                        onSelected: (_) => _toggleGroupByDate(),
-                        itemBuilder:
-                            (context) => [
-                              PopupMenuItem<String>(
-                                value: 'group_by_date',
-                                child: Row(
-                                  children: [
-                                    SizedBox(
-                                      width: 24,
-                                      height: 24,
-                                      child: Checkbox(
-                                        value: _groupByDate,
-                                        onChanged: (_) {
-                                          Navigator.pop(context);
-                                          _toggleGroupByDate();
-                                        },
-                                        activeColor:
-                                            Theme.of(
-                                              context,
-                                            ).colorScheme.primary,
-                                        checkColor:
-                                            Theme.of(
-                                              context,
-                                            ).colorScheme.onPrimary,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Text(
-                                      'Group by date',
-                                      style: TextStyle(
-                                        color:
-                                            Theme.of(
-                                              context,
-                                            ).colorScheme.onSecondaryContainer,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                      ),
-                    ],
-                  ),
+              ),
+            ),
+            if (_isSelectionMode)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  0,
+                  AppSpacing.md,
+                  AppSpacing.xs,
+                ),
+                child: TonalBadge(
+                  icon: Icons.check_circle_outline_rounded,
+                  label: '${_selectedScreenshotIds.length} selected',
+                ),
+              ),
+            Expanded(
+              child: _groupByDate ? _buildGroupedView() : _buildFlatGridView(),
+            ),
+          ],
         ),
-        Expanded(
-          child: _groupByDate ? _buildGroupedView() : _buildFlatGridView(),
-        ),
-        // if (widget.screenshots.length > _visibleScreenshots.length)
-        //   Padding(
-        //     padding: const EdgeInsets.all(16.0),
-        //     child: Center(
-        //       child: TextButton.icon(
-        //         onPressed: _isLoadingMore ? null : _loadMoreItems,
-        //         icon:
-        //             _isLoadingMore
-        //                 ? const SizedBox(
-        //                   width: 16,
-        //                   height: 16,
-        //                   child: CircularProgressIndicator(strokeWidth: 2),
-        //                 )
-        //                 : const Icon(Icons.expand_more),
-        //         label: Text(_isLoadingMore ? 'Loading...' : 'Load More'),
-        //       ),
-        //     ),
-        //   ),
+        if (_isSelectionMode)
+          Positioned(
+            left: AppSpacing.md,
+            right: AppSpacing.md,
+            bottom: AppSpacing.sm,
+            child: Center(
+              child: FloatingSelectionBar(
+                selectedCount: _selectedScreenshotIds.length,
+                allSelected: allSelected,
+                onClearSelection: _exitSelectionMode,
+                onToggleSelectAll: () {
+                  setState(() {
+                    if (allSelected) {
+                      _selectedScreenshotIds.clear();
+                      AnalyticsService().logFeatureUsed(
+                        'screenshot_deselect_all',
+                      );
+                    } else {
+                      _selectedScreenshotIds.addAll(
+                        _visibleScreenshots.map((s) => s.id),
+                      );
+                      AnalyticsService().logFeatureUsed(
+                        'screenshot_select_all',
+                      );
+                    }
+                  });
+                },
+                onDelete: _bulkDeleteSelected,
+                clearTooltip: l10n?.cancelSelection ?? 'Cancel selection',
+                selectAllLabel: l10n?.selectAll ?? 'Select All',
+                deselectAllLabel: l10n?.deselectAll ?? 'Deselect All',
+                deleteTooltip: l10n?.deleteSelected ?? 'Delete selected',
+              ),
+            ),
+          ),
       ],
     );
   }

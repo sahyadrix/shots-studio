@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:shots_studio/ui/components/tonal_badge.dart';
+import 'package:shots_studio/ui/design_tokens.dart';
 
-/// A small header widget displayed above each date group in the grouped view.
+/// Editorial header widget displayed above each date group in the grouped view.
 class DateGroupHeader extends StatelessWidget {
   final String dateLabel;
   final int count;
@@ -13,35 +15,29 @@ class DateGroupHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.xs,
+      ),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.primaryContainer.withValues(alpha: 0.5),
-              borderRadius: BorderRadius.circular(12),
-            ),
+          Flexible(
             child: Text(
               dateLabel,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: theme.colorScheme.onPrimaryContainer,
-              ),
+              style: AppTextStyles.cardTitle(
+                colorScheme,
+              ).copyWith(fontSize: 15, color: colorScheme.onSurface),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-          const SizedBox(width: 8),
-          Text(
-            '$count',
-            style: TextStyle(
-              fontSize: 12,
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
+          const SizedBox(width: AppSpacing.xs),
+          TonalBadge(label: '$count'),
         ],
       ),
     );

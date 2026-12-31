@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'dart:math' as math;
+import 'package:shots_studio/ui/design_tokens.dart';
+import 'package:shots_studio/ui/theme/modern_theme_extensions.dart';
 import '../services/analytics/analytics_service.dart';
 import '../services/haptic_service.dart';
 
@@ -95,41 +97,32 @@ class _ExpandableFabState extends State<ExpandableFab>
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final tokens = ModernThemeTokens.of(context);
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
 
     return SizedBox(
-      width: 180, // Increased width for better text visibility
-      height:
-          widget.actions.length * 50.0 +
-          90, // Reduced spacing and increased distance from main FAB
+      width: 200,
+      height: widget.actions.length * 52.0 + 90,
       child: AnimatedBuilder(
         animation: _controller,
         builder: (context, child) {
           return Stack(
-            alignment: Alignment.bottomRight, // Align FAB to bottom right
+            alignment: Alignment.bottomRight,
             children: [
-              // Background overlay when expanded
               if (_isExpanded)
                 Positioned.fill(
                   child: GestureDetector(
                     onTap: _toggle,
-                    child: Container(
-                      color: Colors.transparent,
-                    ), // 100% transparent
+                    child: Container(color: Colors.transparent),
                   ),
                 ),
 
-              // Action buttons
               ...widget.actions.asMap().entries.map((entry) {
                 final index = entry.key;
                 final action = entry.value;
-
-                // Calculate position: expand up and to the left
-                final double spacing =
-                    50.0; // Further reduced spacing between items
-                final double yOffset =
-                    -spacing * (index + 1) -
-                    20; // Move up with extra distance from main FAB
-                final double xOffset = -10.0; // Slight left alignment
+                final double spacing = 52.0;
+                final double yOffset = -spacing * (index + 1) - 18;
+                final double xOffset = -4.0;
 
                 return AnimatedBuilder(
                   animation: _expandAnimation,
@@ -142,27 +135,30 @@ class _ExpandableFabState extends State<ExpandableFab>
                         child: Opacity(
                           opacity: _fadeAnimation.value,
                           child: Material(
-                            elevation: 6,
-                            borderRadius: BorderRadius.circular(
-                              22,
-                            ), // Slightly increased radius for better appearance
+                            elevation: tokens.isAmoled ? 0 : 3,
                             color:
                                 action.backgroundColor ??
-                                theme.colorScheme.secondaryContainer,
-                            shadowColor: theme.colorScheme.shadow.withOpacity(
-                              0.4,
+                                tokens.elevatedSurface,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: AppRadii.pillBorder,
+                              side: BorderSide(
+                                color: tokens.hairlineOutline,
+                                width: tokens.hairlineWidth,
+                              ),
+                            ),
+                            shadowColor: theme.colorScheme.shadow.withValues(
+                              alpha: 0.2,
                             ),
                             child: InkWell(
-                              borderRadius: BorderRadius.circular(22),
+                              borderRadius: AppRadii.pillBorder,
                               onTap: () => _closeAndExecute(action.onPressed),
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 8,
+                                  horizontal: AppSpacing.md,
+                                  vertical: 10,
                                 ),
                                 constraints: const BoxConstraints(
-                                  maxWidth:
-                                      180, // Increased to accommodate longer text
+                                  maxWidth: 192,
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
@@ -170,28 +166,25 @@ class _ExpandableFabState extends State<ExpandableFab>
                                     Flexible(
                                       child: Text(
                                         action.label,
-                                        style: TextStyle(
+                                        style: AppTextStyles.cardTitle(
+                                          theme.colorScheme,
+                                        ).copyWith(
+                                          fontSize: 13,
                                           color:
                                               action.foregroundColor ??
-                                              theme
-                                                  .colorScheme
-                                                  .onSecondaryContainer,
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w500,
+                                              theme.colorScheme.onSurface,
                                         ),
                                         overflow: TextOverflow.ellipsis,
                                         maxLines: 1,
                                       ),
                                     ),
-                                    const SizedBox(width: 8),
+                                    const SizedBox(width: AppSpacing.xs),
                                     Icon(
                                       action.icon,
                                       size: 18,
                                       color:
                                           action.foregroundColor ??
-                                          theme
-                                              .colorScheme
-                                              .onSecondaryContainer,
+                                          theme.colorScheme.primary,
                                     ),
                                   ],
                                 ),
@@ -205,25 +198,33 @@ class _ExpandableFabState extends State<ExpandableFab>
                 );
               }),
 
-              // Main FAB
               Transform.rotate(
                 angle: _rotateAnimation.value * 2 * math.pi,
                 child: FloatingActionButton(
-                  heroTag: "main_fab",
+                  heroTag: 'main_fab',
                   backgroundColor:
-                      widget.backgroundColor ?? theme.colorScheme.primary,
+                      widget.backgroundColor ??
+                      theme.colorScheme.primaryContainer,
                   foregroundColor:
-                      widget.foregroundColor ?? theme.colorScheme.onPrimary,
+                      widget.foregroundColor ??
+                      theme.colorScheme.onPrimaryContainer,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: AppRadii.fabBorder,
+                  ),
                   onPressed: _toggle,
-                  elevation: _isExpanded ? 8 : 6,
+                  elevation: tokens.isAmoled ? 0 : (_isExpanded ? 4 : 2),
                   child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 200),
+                    duration:
+                        disableAnimations ? Duration.zero : AppMotion.fast,
                     child:
                         _isExpanded
-                            ? const Icon(Icons.close, key: ValueKey('close'))
+                            ? const Icon(
+                              Icons.close_rounded,
+                              key: ValueKey('close'),
+                            )
                             : (widget.child ??
                                 const Icon(
-                                  Icons.add_a_photo,
+                                  Icons.add_a_photo_outlined,
                                   key: ValueKey('add'),
                                 )),
                   ),

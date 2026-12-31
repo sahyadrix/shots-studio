@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'dart:io';
 import 'package:shots_studio/models/collection_model.dart';
 import 'package:shots_studio/models/screenshot_model.dart';
+import 'package:shots_studio/ui/components/modern_card_shell.dart';
+import 'package:shots_studio/ui/components/tonal_badge.dart';
+import 'package:shots_studio/ui/design_tokens.dart';
 import 'package:shots_studio/utils/memory_utils.dart';
 
 class CollectionCard extends StatefulWidget {
@@ -102,106 +105,88 @@ class _CollectionCardState extends State<CollectionCard> {
 
   @override
   Widget build(BuildContext context) {
-    const double kDefaultInnerPadding = 8.0;
-    const double kDefaultOuterOffset = 6.0;
-    const double kIconContainerSize = 24.0;
-    const double kIconGlyphSize = 16.0;
-    const double kThumbnailSize = 60.0;
-
-    final double textContainerLeftPadding = kDefaultInnerPadding;
+    final colorScheme = Theme.of(context).colorScheme;
+    const double kThumbnailSize = 68.0;
 
     return RepaintBoundary(
-      child: Card(
-        color: Theme.of(context).colorScheme.secondaryContainer,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: widget.onTap,
+      child: ModernCardShell(
+        onTap: widget.onTap,
+        color: colorScheme.secondaryContainer.withValues(alpha: 0.78),
+        borderRadius: AppRadii.cardBorder,
+        padding: const EdgeInsets.all(AppSpacing.sm),
+        child: SizedBox(
+          width: 124,
           child: Stack(
             children: [
-              Container(
-                width: 120,
-                padding: EdgeInsets.fromLTRB(
-                  textContainerLeftPadding,
-                  kDefaultInnerPadding,
-                  kDefaultInnerPadding,
-                  kDefaultInnerPadding,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Collection name - fixed height container
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  SizedBox(
+                    height: 38,
+                    child: Text(
+                      widget.collection.name ?? 'Untitled Collection',
+                      style: AppTextStyles.cardTitle(colorScheme).copyWith(
+                        fontSize: 13.5,
+                        color: colorScheme.onSecondaryContainer,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (_cachedScreenshots.isNotEmpty)
                     SizedBox(
-                      height: 50, // Increased height to fit two rows of text
-                      child: Text(
-                        widget.collection.name ?? 'Untitled Collection',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color:
-                              Theme.of(
-                                context,
-                              ).colorScheme.onSecondaryContainer,
+                      height: kThumbnailSize,
+                      child: _buildLayeredThumbnails(context, kThumbnailSize),
+                    )
+                  else
+                    Container(
+                      height: kThumbnailSize,
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerHighest.withValues(
+                          alpha: 0.55,
                         ),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        Icons.collections_bookmark_outlined,
+                        color: colorScheme.onSecondaryContainer.withValues(
+                          alpha: 0.65,
+                        ),
+                        size: 24,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    // Thumbnails section - always at same position
-                    if (_cachedScreenshots.isNotEmpty)
-                      SizedBox(
-                        height: kThumbnailSize,
-                        child: _buildLayeredThumbnails(context, kThumbnailSize),
-                      ),
-                  ],
-                ),
+                ],
               ),
-              // Screenshot count badge
               Positioned(
-                right: kDefaultOuterOffset,
-                bottom: kDefaultOuterOffset,
-                child: Container(
-                  constraints: BoxConstraints(
-                    minWidth: kIconContainerSize,
-                    minHeight: kIconContainerSize,
-                  ),
+                right: 0,
+                bottom: 0,
+                child: TonalBadge(
+                  label: '${widget.collection.screenshotCount}',
+                  backgroundColor: colorScheme.primary,
+                  foregroundColor: colorScheme.onPrimary,
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 4,
+                    horizontal: 7,
                     vertical: 2,
                   ),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.primary,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Center(
-                    child: Text(
-                      '${widget.collection.screenshotCount}',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.onPrimary,
-                      ),
-                    ),
-                  ),
                 ),
               ),
-              // Auto-add indicator
               if (widget.collection.isAutoAddEnabled)
                 Positioned(
-                  left: kDefaultOuterOffset,
-                  bottom: kDefaultOuterOffset,
+                  left: 0,
+                  bottom: 0,
                   child: Container(
-                    width: kIconContainerSize,
-                    height: kIconContainerSize,
+                    width: 22,
+                    height: 22,
                     decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primary,
+                      color: colorScheme.primary,
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
-                      Icons.auto_awesome_outlined,
-                      size: kIconGlyphSize,
-                      color: Theme.of(context).colorScheme.onPrimary,
+                      Icons.auto_awesome_rounded,
+                      size: 13,
+                      color: colorScheme.onPrimary,
                     ),
                   ),
                 ),
